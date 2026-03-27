@@ -6,14 +6,12 @@ public class RecaptchaService
 {
     private readonly HttpClient _httpClient;
     private readonly string _secretKey;
-    private readonly double _minScore;
 
     public RecaptchaService(IConfiguration configuration)
     {
         _httpClient = new HttpClient();
         _secretKey = configuration["ReCaptcha:SecretKey"]
             ?? throw new ArgumentException("ReCaptcha:SecretKey is missing");
-        _minScore = double.Parse(configuration["ReCaptcha:MinScore"] ?? "0.5");
     }
 
     public async Task<(bool Success, string? ErrorMessage)> VerifyAsync(string? token)
@@ -29,10 +27,7 @@ public class RecaptchaService
         var result = JsonSerializer.Deserialize<RecaptchaResponse>(json);
 
         if (result == null || !result.success)
-            return (false, "Xác minh reCAPTCHA thất bại.");
-
-        if (result.score < _minScore)
-            return (false, "Yêu cầu bị nghi ngờ là spam. Vui lòng thử lại.");
+            return (false, "Xác minh reCAPTCHA thất bại. Vui lòng tích vào ô xác nhận.");
 
         return (true, null);
     }
@@ -41,8 +36,6 @@ public class RecaptchaService
 public class RecaptchaResponse
 {
     public bool success { get; set; }
-    public double score { get; set; }
-    public string? action { get; set; }
     public DateTime challenge_ts { get; set; }
     public string? hostname { get; set; }
 }

@@ -7,6 +7,7 @@ public class FakeReport
     public string FakeLink { get; set; } = string.Empty;
     public string FakePhone { get; set; } = string.Empty;
     public DateTime CreatedAt { get; set; }
+    public bool IsApproved { get; set; } = false;
 
     // Navigation property
     public ICollection<SiteImage> Images { get; set; } = new List<SiteImage>();

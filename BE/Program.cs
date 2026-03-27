@@ -50,7 +50,10 @@ builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowFrontend", policy =>
     {
-        policy.WithOrigins("http://localhost:4200", "https://checkchinhchu.com")
+        policy.WithOrigins(
+                "http://localhost:4200",
+                "https://checkchinhchu.com",
+                "http://103.56.160.70")
             .AllowAnyHeader()
             .AllowAnyMethod();
     });

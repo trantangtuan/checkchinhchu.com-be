@@ -45,4 +45,12 @@ public class HotelRepository : Repository<Hotel>, IHotelRepository
             .Include(h => h.Images)
             .FirstOrDefaultAsync(h => h.Id == id);
     }
+
+    public async Task<IEnumerable<Hotel>> GetAllWithImagesAsync()
+    {
+        return await _dbSet
+            .Include(h => h.Images)
+            .OrderByDescending(h => h.CreatedAt)
+            .ToListAsync();
+    }
 }

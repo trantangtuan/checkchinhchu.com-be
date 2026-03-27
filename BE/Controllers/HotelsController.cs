@@ -22,7 +22,7 @@ public class HotelsController : ControllerBase
     [HttpGet]
     public async Task<ActionResult<IEnumerable<HotelDto>>> GetAll()
     {
-        var hotels = await _hotelRepository.GetAllAsync();
+        var hotels = await _hotelRepository.GetAllWithImagesAsync();
         return Ok(hotels.Select(MapToDto));
     }
 

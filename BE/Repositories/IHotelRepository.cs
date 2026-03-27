@@ -8,4 +8,5 @@ public interface IHotelRepository : IRepository<Hotel>
     Task<Hotel?> GetBySlugAsync(string slug);
     Task<IEnumerable<Hotel>> GetFeaturedAsync(int count = 10);
     Task<Hotel?> GetByIdWithDetailsAsync(Guid id);
+    Task<IEnumerable<Hotel>> GetAllWithImagesAsync();
 }

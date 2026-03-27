@@ -26,9 +26,39 @@ public class FakeReportsController : ControllerBase
         _recaptchaService = recaptchaService;
     }
 
-    // GET: api/fakereports
+    // GET: api/fakereports?page=1&pageSize=10 — Public: phân trang reports đã duyệt
     [HttpGet]
-    public async Task<ActionResult<IEnumerable<FakeReportDto>>> GetAll()
+    public async Task<ActionResult> GetAll([FromQuery] int page = 1, [FromQuery] int pageSize = 10)
+    {
+        if (page < 1) page = 1;
+        if (pageSize < 1) pageSize = 10;
+        if (pageSize > 50) pageSize = 50;
+
+        var query = _context.FakeReports
+            .Include(r => r.Images)
+            .Where(r => r.IsApproved)
+            .OrderByDescending(r => r.CreatedAt);
+
+        var totalCount = await query.CountAsync();
+        var reports = await query
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .ToListAsync();
+
+        return Ok(new
+        {
+            items = reports.Select(MapToDto),
+            totalCount,
+            page,
+            pageSize,
+            totalPages = (int)Math.Ceiling((double)totalCount / pageSize)
+        });
+    }
+
+    // GET: api/fakereports/all — Admin: trả về tất cả reports
+    [HttpGet("all")]
+    [Authorize]
+    public async Task<ActionResult<IEnumerable<FakeReportDto>>> GetAllForAdmin()
     {
         var reports = await _reportRepository.GetRecentAsync(50);
         return Ok(reports.Select(MapToDto));
@@ -43,6 +73,28 @@ public class FakeReportsController : ControllerBase
             return NotFound();
 
         return Ok(MapToDto(report));
+    }
+
+    // GET: api/fakereports/search?q=... — Tìm kiếm báo cáo đã duyệt
+    [HttpGet("search")]
+    public async Task<ActionResult<IEnumerable<FakeReportDto>>> Search([FromQuery] string q)
+    {
+        if (string.IsNullOrWhiteSpace(q))
+            return Ok(Array.Empty<FakeReportDto>());
+
+        var keyword = q.Trim().ToLower();
+
+        var results = await _context.FakeReports
+            .Include(r => r.Images)
+            .Where(r => r.IsApproved &&
+                (r.HotelName.ToLower().Contains(keyword) ||
+                 r.FakeLink.ToLower().Contains(keyword) ||
+                 r.FakePhone.ToLower().Contains(keyword)))
+            .OrderByDescending(r => r.CreatedAt)
+            .Take(50)
+            .ToListAsync();
+
+        return Ok(results.Select(MapToDto));
     }
 
     // GET: api/fakereports/check-link?url=... — Kiểm tra link có phải link thật không
@@ -108,6 +160,20 @@ public class FakeReportsController : ControllerBase
         return CreatedAtAction(nameof(GetById), new { id = report.Id }, MapToDto(report));
     }
 
+    // PUT: api/fakereports/{id}/approve — Toggle duyệt báo cáo
+    [HttpPut("{id:guid}/approve")]
+    [Authorize]
+    public async Task<IActionResult> ToggleApprove(Guid id)
+    {
+        var report = await _reportRepository.GetByIdAsync(id);
+        if (report == null)
+            return NotFound();
+
+        report.IsApproved = !report.IsApproved;
+        await _context.SaveChangesAsync();
+        return Ok(MapToDto(report));
+    }
+
     // DELETE: api/fakereports/{id}
     [HttpDelete("{id:guid}")]
     [Authorize]
@@ -129,6 +195,7 @@ public class FakeReportsController : ControllerBase
         FakeLink = report.FakeLink,
         FakePhone = report.FakePhone,
         CreatedAt = report.CreatedAt,
+        IsApproved = report.IsApproved,
         Images = report.Images?.Select(i => new SiteImageDto
         {
             Id = i.Id,

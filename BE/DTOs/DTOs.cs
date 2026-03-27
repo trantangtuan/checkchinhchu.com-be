@@ -66,6 +66,7 @@ public class FakeReportDto
     public string FakeLink { get; set; } = string.Empty;
     public string FakePhone { get; set; } = string.Empty;
     public DateTime CreatedAt { get; set; }
+    public bool IsApproved { get; set; }
     public List<SiteImageDto> Images { get; set; } = new();
 }
 

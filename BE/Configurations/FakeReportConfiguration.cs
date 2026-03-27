@@ -30,6 +30,10 @@ public class FakeReportConfiguration : IEntityTypeConfiguration<FakeReport>
         builder.Property(r => r.CreatedAt)
             .HasDefaultValueSql("GETDATE()");
 
+        builder.Property(r => r.IsApproved)
+            .HasDefaultValue(false);
+
         builder.HasIndex(r => r.CreatedAt);
+        builder.HasIndex(r => r.IsApproved);
     }
 }
